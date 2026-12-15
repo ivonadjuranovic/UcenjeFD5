@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tajni Djed Mraz | Secret Santa Organizator</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display za blagdanski štih -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <!-- Font Awesome ikone -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti za proslavu izvlačenja -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        santa: {
+                            red: '#9B1B30',
+                            darkRed: '#6E1020',
+                            pine: '#163A28',
+                            darkPine: '#0D261A',
+                            gold: '#D4AF37',
+                            lightGold: '#F3E5AB',
+                            snow: '#FAF8F5'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    
+</head>
+<body class="relative antialiased selection:bg-santa-gold selection:text-santa-darkPine">
+
+    <!-- Pozadinski snijeg -->
+    <canvas id="snow-canvas"></canvas>
+
+    <!-- Glavni sadržaj -->
+    <div class="relative z-10 max-w-4xl mx-auto px-4 py-8 sm:py-12">
+        
+        <!-- Zaglavlje -->
+        <header class="text-center mb-10">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-santa-red border-2 border-santa-gold shadow-lg mb-4">
+                <i class="fa-solid fa-sleigh text-2xl text-santa-lightGold"></i>
+            </div>
+            <h1 class="font-serif text-4xl sm:text-5xl font-bold text-santa-lightGold tracking-tight drop-shadow-md">
+                Tajni Djed Mraz
+            </h1>
+            <p class="mt-3 text-gray-200 text-base sm:text-lg max-w-xl mx-auto">
+                Organizirajte blagdansko darivanje brzo, pošteno i bez zavirivanja!
+            </p>
+
+            <!-- Gornja alatna traka (Reset & Preuzimanje) -->
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+                <button onclick="downloadStandaloneHTML()" class="text-xs sm:text-sm px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-santa-lightGold border border-santa-gold/30 transition flex items-center gap-2">
+                    <i class="fa-solid fa-download"></i> Preuzmi ovu stranicu (.html)
+                </button>
+                <button onclick="confirmFullReset()" class="text-xs sm:text-sm px-3.5 py-2 rounded-xl bg-santa-red/40 hover:bg-santa-red/70 text-red-100 border border-red-400/30 transition flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-left"></i> Resetiraj cijelu igru
+                </button>
+            </div>
+        </header>
+
+        <!-- Poruka obavijesti (Toast / Banner umjesto alert) -->
+        <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+        <!-- FAZA 1: POSTAVLJANJE SUDIONIKA I IZUZETAKA -->
+        <main id="setup-section" class="space-y-8">
+            
+            <!-- Kartica 1: Unos sudionika -->
+            <section class="festive-card rounded-2xl p-6 sm:p-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="font-serif text-2xl font-bold text-santa-lightGold flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-full bg-santa-gold text-santa-darkPine text-sm font-sans font-bold flex items-center justify-center">1</span>
+                            Sudionici darivanja
+                        </h2>
+                        <p class="text-sm text-gray-300 mt-1">Dodajte najmanje 3 osobe koje sudjeluju u razmjeni poklona.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="loadSampleData()" class="text-xs px-3 py-2 rounded-xl bg-santa-pine hover:bg-emerald-800 text-santa-lightGold border border-santa-gold/40 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Učitaj primjer
+                        </button>
+                        <button id="clear-all-btn" onclick="clearAllParticipants()" class="hidden text-xs px-3 py-2 rounded-xl bg-red-950/60 hover:bg-red-900 text-red-200 border border-red-500/30 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-trash-can"></i> Obriši sve
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Forma za unos -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-6">
+                    <div class="sm:col-span-5">
+                        <label for="input-name" class="block text-xs font-medium text-santa-lightGold mb-1">Ime sudionika *</label>
+                        <input type="text" id="input-name" placeholder="npr. Ana Horvat" class="festive-input w-full px-4 py-3 rounded-xl text-sm" onkeydown="handleEnterKey(event)">
+                    </div>
+                    <div class="sm:col-span-5">
+                        <label for="input-wish" class="block text-xs font-medium text-santa-lightGold mb-1">Želja / Napomena (opcionalno)</label>
+                        <input type="text" id="input-wish" placeholder="npr. Volim čokoladu, tople čarape..." class="festive-input w-full px-4 py-3 rounded-xl text-sm" onkeydown="handleEnterKey(event)">
+                    </div>
+                    <div class="sm:col-span-2 flex items-end">
+                        <button onclick="addParticipant()" class="w-full py-3 px-4 rounded-xl bg-santa-gold hover:bg-yellow-500 text-santa-darkPine font-bold text-sm shadow-md transition transform active:scale-95 flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> Dodaj
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lista sudionika -->
+                <div id="participants-empty" class="text-center py-8 border-2 border-dashed border-santa-gold/20 rounded-xl">
+                    <i class="fa-solid fa-gifts text-3xl text-santa-gold/40 mb-2"></i>
+                    <p class="text-gray-300 text-sm">Još nema dodanih sudionika. Unesite prvo ime iznad!</p>
+                </div>
+
+                <ul id="participants-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></ul>
+            </section>
+
+            <!-- Kartica 2: Izuzeci (Tko kome ne smije kupovati) -->
+            <section id="exclusions-section" class="festive-card rounded-2xl p-6 sm:p-8 hidden">
+                <div class="flex items-center justify-between cursor-pointer" onclick="toggleExclusionsPanel()">
+                    <div>
+                        <h2 class="font-serif text-2xl font-bold text-santa-lightGold flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-full bg-santa-gold text-santa-darkPine text-sm font-sans font-bold flex items-center justify-center">2</span>
+                            Izuzeci i ograničenja <span class="text-xs font-sans font-normal bg-white/10 px-2.5 py-0.5 rounded-full text-gray-300">Opcionalno</span>
+                        </h2>
+                        <p class="text-sm text-gray-300 mt-1">Odredite tko kome NE MOŽE izvući poklon (npr. partneri ili ukućani).</p>
+                    </div>
+                    <button type="button" class="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-santa-lightGold transition">
+                        <i id="exclusions-chevron" class="fa-solid fa-chevron-down transition-transform duration-200"></i>
+                    </button>
+                </div>
+
+                <div id="exclusions-body" class="mt-6 pt-6 border-t border-santa-gold/20">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end mb-4">
+                        <div class="sm:col-span-4">
+                            <label class="block text-xs font-medium text-santa-lightGold mb-1">Osoba (Kupac)</label>
+                            <select id="excl-giver" class="festive-input w-full px-3.5 py-3 rounded-xl text-sm"></select>
+                        </div>
+                        <div class="sm:col-span-4">
+                            <label class="block text-xs font-medium text-santa-lightGold mb-1">Ne smije izvući</label>
+                            <select id="excl-receiver" class="festive-input w-full px-3.5 py-3 rounded-xl text-sm"></select>
+                        </div>
+                        <div class="sm:col-span-4 flex gap-2">
+                            <button onclick="addExclusion(false)" class="flex-1 py-3 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium border border-santa-gold/30 transition" title="Jednosmjerno ograničenje">
+                                + Dodaj
+                            </button>
+                            <button onclick="addExclusion(true)" class="flex-1 py-3 px-3 rounded-xl bg-santa-pine hover:bg-emerald-800 text-santa-lightGold text-xs sm:text-sm font-medium border border-santa-gold/40 transition" title="Obostrano (npr. bračni par)">
+                                <i class="fa-solid fa-arrows-left-right mr-1"></i> Obostrano
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Aktivni izuzeci -->
+                    <div id="exclusions-list" class="flex flex-wrap gap-2 mt-4"></div>
+                </div>
+            </section>
+
+            <!-- Kartica 3: Budžet / Poruka i Gumb za izvlačenje -->
+            <section class="festive-card rounded-2xl p-6 sm:p-8 text-center">
+                <div class="max-w-md mx-auto mb-6 text-left">
+                    <label for="event-note" class="block text-xs font-medium text-santa-lightGold mb-1">
+                        <i class="fa-solid fa-scroll mr-1"></i> Zajednička napomena (npr. budžet i datum razmjene)
+                    </label>
+                    <input type="text" id="event-note" oninput="saveState()" placeholder="npr. Budžet do 15 €, razmjena na Badnjak!" class="festive-input w-full px-4 py-2.5 rounded-xl text-sm">
+                </div>
+
+                <div id="draw-error-box" class="hidden max-w-lg mx-auto mb-5 p-4 rounded-xl bg-red-900/80 border border-red-400 text-red-100 text-sm text-left flex items-start gap-3">
+                    <i class="fa-solid fa-triangle-exclamation text-lg text-yellow-300 mt-0.5"></i>
+                    <div id="draw-error-text"></div>
+                </div>
+
+                <button onclick="runSecretSantaDraw()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-santa-red to-red-700 hover:from-red-700 hover:to-santa-red text-white font-bold text-lg shadow-xl border-2 border-santa-gold transition transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-3 mx-auto">
+                    <i class="fa-solid fa-wand-sparkles text-santa-lightGold"></i>
+                    Izvuci parove Tajnog Djeda Mraza!
+                </button>
+            </section>
+        </main>
+
+        <!-- FAZA 2: REZULTATI IZVLAČENJA -->
+        <section id="results-section" class="hidden space-y-6">
+            
+            <!-- Navigacija načina prikaza (Tabovi) -->
+            <div class="festive-card rounded-2xl p-4 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-santa-gold/20">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-emerald-900/80 border border-emerald-400/30 text-emerald-200 text-xs font-semibold mb-1">
+                            <i class="fa-solid fa-check-circle mr-1"></i> Izvlačenje uspješno završeno!
+                        </span>
+                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-santa-lightGold">Rezultati darivanja</h2>
+                    </div>
+                    <button onclick="backToSetup()" class="text-xs sm:text-sm px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-gray-200 border border-white/20 transition self-start sm:self-auto">
+                        <i class="fa-solid fa-arrow-left mr-1.5"></i> Natrag na uređivanje
+                    </button>
+                </div>
+
+                <!-- Odabir Opcije A ili Opcije B -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+                    <button id="tab-btn-a" onclick="switchResultMode('A')" class="p-4 rounded-xl border-2 text-left transition flex items-start gap-3 bg-santa-gold/20 border-santa-gold text-white">
+                        <div class="w-10 h-10 rounded-lg bg-santa-gold text-santa-darkPine flex items-center justify-center shrink-0 font-bold text-lg">
+                            <i class="fa-solid fa-mobile-screen-button"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm sm:text-base text-santa-lightGold">Opcija A: Jedan po jedan</div>
+                            <div class="text-xs text-gray-300 mt-0.5">Idealno kad svi sjede zajedno i dijele isti mobitel ili računalo.</div>
+                        </div>
+                    </button>
+
+                    <button id="tab-btn-b" onclick="switchResultMode('B')" class="p-4 rounded-xl border-2 text-left transition flex items-start gap-3 bg-white/5 border-white/10 text-gray-300 hover:bg-white/10">
+                        <div class="w-10 h-10 rounded-lg bg-white/10 text-santa-lightGold flex items-center justify-center shrink-0 font-bold text-lg">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm sm:text-base text-santa-lightGold">Opcija B: Za organizatora</div>
+                            <div class="text-xs text-gray-300 mt-0.5">Kopirajte poruke za WhatsApp/Viber bez da vi vidite parove!</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PRIKAZ OPCIJE A: Jedan po jedan -->
+            <div id="mode-a-container" class="festive-card rounded-2xl p-6 sm:p-8">
+                <div class="text-center max-w-lg mx-auto mb-6">
+                    <h3 class="font-serif text-xl sm:text-2xl font-bold text-santa-lightGold">Tko je sada na redu?</h3>
+                    <p class="text-sm text-gray-300 mt-1">Kliknite na <strong>svoje ime</strong> kako biste tajno saznali kome kupujete poklon. Pazite da nitko ne gleda preko ramena!</p>
+                </div>
+
+                <div id="pass-device-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+            </div>
+
+            <!-- PRIKAZ OPCIJE B: Organizator / Kopiranje poruka -->
+            <div id="mode-b-container" class="hidden festive-card rounded-2xl p-6 sm:p-8 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-santa-darkPine/70 p-4 rounded-xl border border-santa-gold/30">
+                    <div class="flex items-start gap-3">
+                        <i class="fa-solid fa-user-secret text-2xl text-santa-gold mt-0.5"></i>
+                        <div>
+                            <h4 class="font-bold text-sm text-santa-lightGold">Način bez spojlera (Spoiler-Free)</h4>
+                            <p class="text-xs text-gray-300 mt-0.5">Imena primatelja su skrivena! Kliknite "Kopiraj poruku" kraj svakog imena i zalijepite je toj osobi u chat.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 shrink-0">
+                        <button id="toggle-all-spoilers-btn" onclick="toggleAllSpoilers()" class="text-xs px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-santa-lightGold border border-santa-gold/30 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-eye"></i> Otkrij sve parove
+                        </button>
+                        <button onclick="copyAllResultsText()" class="text-xs px-3.5 py-2.5 rounded-xl bg-santa-gold hover:bg-yellow-500 text-santa-darkPine font-bold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-copy"></i> Kopiraj popis
+                        </button>
+                    </div>
+                </div>
+
+                <div id="organizer-list" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- Podnožje -->
+        <footer class="mt-12 text-center text-xs text-gray-400">
+            <p>Sretan Božić i ugodno darivanje! 🎄✨ Svi podaci spremaju se isključivo u vašem pregledniku.</p>
+        </footer>
+    </div>
+
+    <!-- MODALNI PROZOR ZA OTKRIVANJE (OPCIJA A) -->
+    <div id="reveal-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-gradient-to-b from-santa-pine to-santa-darkPine border-2 border-santa-gold rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl relative">
+            
+            <!-- Korak 1: Potvrda identiteta -->
+            <div id="modal-step-confirm">
+                <div class="w-16 h-16 rounded-full bg-santa-gold/20 border border-santa-gold flex items-center justify-center mx-auto mb-4">
+                    <i class="fa-solid fa-user-check text-2xl text-santa-lightGold"></i>
+                </div>
+                <h3 class="font-serif text-2xl font-bold text-white mb-2">
+                    Jesi li siguran/na da si ti <span id="modal-giver-name" class="text-santa-lightGold underline decoration-santa-gold"></span>?
+                </h3>
+                <p class="text-sm text-gray-300 mb-6">
+                    Ako nisi, zatvori ovaj prozor i predaj uređaj pravoj osobi!
+                </p>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button onclick="closeRevealModal()" class="flex-1 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-gray-200 font-medium text-sm transition">
+                        Ups, nisam ja
+                    </button>
+                    <button onclick="confirmAndRevealGift()" class="flex-1 py-3 px-4 rounded-xl bg-santa-red hover:bg-red-700 text-white font-bold text-sm border border-santa-gold shadow-lg transition">
+                        Da, otkrij moj par! 🎁
+                    </button>
+                </div>
+            </div>
+
+            <!-- Korak 2: Otkriveni par -->
+            <div id="modal-step-result" class="hidden animate-gift">
+                <div class="inline-block px-3 py-1 rounded-full bg-santa-gold/20 text-santa-lightGold text-xs font-semibold mb-3">
+                    🎅 Tvoj Tajni Djed Mraz zadatak:
+                </div>
+                <p class="text-sm text-gray-300">Poklon kupuješ za:</p>
+                
+                <div class="my-4 p-5 rounded-2xl bg-santa-red/40 border-2 border-santa-gold shadow-inner">
+                    <div id="modal-receiver-name" class="font-serif text-3xl sm:text-4xl font-bold text-santa-lightGold tracking-wide"></div>
+                    
+                    <div id="modal-receiver-wish-box" class="mt-3 pt-3 border-t border-santa-gold/30 text-sm text-yellow-100 hidden">
+                        <span class="font-semibold text-santa-gold"><i class="fa-solid fa-star mr-1"></i> Želja / napomena:</span>
+                        <p id="modal-receiver-wish" class="italic mt-0.5"></p>
+                    </div>
+                </div>
+
+                <div id="modal-event-note-box" class="hidden mb-5 text-xs text-gray-300 bg-black/25 p-2.5 rounded-xl">
+                    <i class="fa-solid fa-circle-info text-santa-gold mr-1"></i> <span id="modal-event-note"></span>
+                </div>
+
+                <button onclick="markAsViewedAndClose()" class="w-full py-3.5 px-5 rounded-xl bg-santa-gold hover:bg-yellow-500 text-santa-darkPine font-bold text-base shadow-lg transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-eye-slash"></i> Zapamtio/la sam! Sakrij i predaj dalje
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALNI PROZOR ZA POTVRDU RESETIRANJA -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-santa-darkPine border border-santa-gold/50 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <i class="fa-solid fa-triangle-exclamation text-3xl text-santa-gold mb-3"></i>
+            <h3 class="font-serif text-xl font-bold text-white mb-2">Resetirati cijelu igru?</h3>
+            <p class="text-sm text-gray-300 mb-6">Svi uneseni sudionici, izuzeci i izvučeni parovi bit će trajno obrisani.</p>
+            <div class="flex gap-3">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-medium">Odustani</button>
+                <button onclick="executeFullReset()" class="flex-1 py-2.5 rounded-xl bg-santa-red hover:bg-red-700 text-white text-sm font-bold">Obriši sve</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // STANJE APLIKACIJE I LOKALNA POHRANA
+        // ==========================================
+        const STORAGE_KEY = 'secret_santa_hr_v1';
+
+        let state = {
+            participants: [], // { id, name, wish }
+            exclusions: [],   // { giverId, receiverId }
+            eventNote: '',
+            assignments: null, // { giverId: receiverId }
+            viewedBy: [],      // [giverId, ...]
+            resultMode: 'A'    // 'A' ili 'B'
+        };
+
+        let activeModalGiverId = null;
+        let allSpoilersRevealed = false;
+        let exclusionsExpanded = true;
+
+        // Učitavanje stanja pri pokretanju
+        window.addEventListener('DOMContentLoaded', () => {
+            initSnowfall();
+            loadState();
+            renderAll();
+        });
+
+        function saveState() {
+            const noteInput = document.getElementById('event-note');
+            if (noteInput) state.eventNote = noteInput.value.trim();
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Nije moguće spremiti u localStorage:', e);
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = { ...state, ...parsed };
+                }
+            } catch (e) {
+                console.warn('Greška pri čitanju localStorage:', e);
+            }
+        }
+
+        // ==========================================
+        // UPRAVLJANJE SUDIONICIMA
+        // ==========================================
+        function handleEnterKey(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                addParticipant();
+            }
+        }
+
+        function addParticipant() {
+            const nameInput = document.getElementById('input-name');
+            const wishInput = document.getElementById('input-wish');
+            const name = nameInput.value.trim();
+            const wish = wishInput.value.trim();
+
+            if (!name) {
+                showToast('Unesite ime sudionika!', 'error');
+                nameInput.focus();
+                return;
+            }
+
+            // Provjera duplikata imena
+            const exists = state.participants.some(p => p.name.toLowerCase() === name.toLowerCase());
+            if (exists) {
+                showToast(`Sudionik "${name}" je već na popisu!`, 'error');
+                nameInput.focus();
+                return;
+            }
+
+            const newParticipant = {
+                id: 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                name: name,
+                wish: wish
+            };
+
+            state.participants.push(newParticipant);
+            // Resetiramo prethodno izvlačenje ako se mijenja popis
+            state.assignments = null;
+            state.viewedBy = [];
+
+            nameInput.value = '';
+            wishInput.value = '';
+            nameInput.focus();
+
+            saveState();
+            renderAll();
+            showToast(`Dodan/a: ${name}`, 'success');
+        }
+
+        function removeParticipant(id) {
+            const person = state.participants.find(p => p.id === id);
+            state.participants = state.participants.filter(p => p.id !== id);
+            // Ukloni i povezane izuzetke
+            state.exclusions = state.exclusions.filter(e => e.giverId !== id && e.receiverId !== id);
+            state.assignments = null;
+            state.viewedBy = [];
+
+            saveState();
+            renderAll();
+            if (person) showToast(`Uklonjen/a: ${person.name}`, 'info');
+        }
+
+        function clearAllParticipants() {
+            state.participants = [];
+            state.exclusions = [];
+            state.assignments = null;
+            state.viewedBy = [];
+            saveState();
+            renderAll();
+            showToast('Popis sudionika je očišćen.', 'info');
+        }
+
+        function loadSampleData() {
+            const samples = [
+                { name: 'Ana Horvat', wish: 'Mirisna svijeća ili dobra knjiga trilera' },
+                { name: 'Marko Kovač', wish: 'Kvalitetna kava u zrnu ili termo šalica' },
+                { name: 'Ivana Babić', wish: 'Tople božićne čarape i tamna čokolada' },
+                { name: 'Luka Novak', wish: 'Društvena igra ili karta za kino' },
+                { name: 'Petra Jurić', wish: 'Biljka za radni stol ili čaj od mente' },
+                { name: 'Tomislav Marić', wish: 'Iznenadi me nečim slatkim!' }
+            ];
+
+            state.participants = samples.map((s, idx) => ({
+                id: 'sample_' + idx + '_' + Date.now(),
+                name: s.name,
+                wish: s.wish
+            }));
+
+            // Primjer obostranog izuzetka (Ana i Marko su par)
+            state.exclusions = [
+                { giverId: state.participants[0].id, receiverId: state.participants[1].id },
+                { giverId: state.participants[1].id, receiverId: state.participants[0].id }
+            ];
+
+            state.eventNote = 'Budžet do 15 €, razmjena poklona na blagdanskoj večeri!';
+            state.assignments = null;
+            state.viewedBy = [];
+
+            saveState();
+            renderAll();
+            showToast('Učitan primjer sa 6 sudionika i jednim izuzetkom!', 'success');
+        }
+
+        // ==========================================
+        // UPRAVLJANJE IZUZECIMA (OGRANIČENJIMA)
+        // ==========================================
+        function toggleExclusionsPanel() {
+            exclusionsExpanded = !exclusionsExpanded;
+            const body = document.getElementById('exclusions-body');
+            const chevron = document.getElementById('exclusions-chevron');
+            if (exclusionsExpanded) {
+                body.classList.remove('hidden');
+                chevron.style.transform = 'rotate(0deg)';
+            } else {
+                body.classList.add('hidden');
+                chevron.style.transform = 'rotate(-90deg)';
+            }
+        }
+
+        function addExclusion(bidirectional) {
+            const giverId = document.getElementById('excl-giver').value;
+            const receiverId = document.getElementById('excl-receiver').value;
+
+            if (!giverId || !receiverId) return;
+
+            if (giverId === receiverId) {
+                showToast('Osoba ionako ne može izvući samu sebe!', 'error');
+                return;
+            }
+
+            let addedCount = 0;
+
+            // Dodaj smjer A -> B
+            if (!state.exclusions.some(e => e.giverId === giverId && e.receiverId === receiverId)) {
+                state.exclusions.push({ giverId, receiverId });
+                addedCount++;
+            }
+
+            // Ako je obostrano, dodaj i B -> A
+            if (bidirectional) {
+                if (!state.exclusions.some(e => e.giverId === receiverId && e.receiverId === giverId)) {
+                    state.exclusions.push({ giverId: receiverId, receiverId: giverId });
+                    addedCount++;
+                }
+            }
+
+            if (addedCount === 0) {
+                showToast('Ovo ograničenje već postoji.', 'info');
+                return;
+            }
+
+            state.assignments = null;
+            saveState();
+            renderExclusions();
+            showToast(bidirectional ? 'Dodano obostrano ograničenje.' : 'Dodano ograničenje.', 'success');
+        }
+
+        function removeExclusion(index) {
+            state.exclusions.splice(index, 1);
+            state.assignments = null;
+            saveState();
+            renderExclusions();
+        }
+
+        // ==========================================
+        // ALGORITAM IZVLAČENJA PAROVA (BACKTRACKING)
+        // ==========================================
+        function runSecretSantaDraw() {
+            const errorBox = document.getElementById('draw-error-box');
+            const errorText = document.getElementById('draw-error-text');
+            errorBox.classList.add('hidden');
+
+            const n = state.participants.length;
+            if (n < 3) {
+                errorText.innerHTML = '<strong>Premalo sudionika:</strong> Za Tajnog Djeda Mraza potrebne su najmanje <strong>3 osobe</strong>.';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            const ids = state.participants.map(p => p.id);
+
+            // Izgradnja dopuštenih primatelja za svakog sudionika
+            const allowedReceivers = {};
+            for (const giverId of ids) {
+                const forbidden = new Set(
+                    state.exclusions
+                        .filter(e => e.giverId === giverId)
+                        .map(e => e.receiverId)
+                );
+                forbidden.add(giverId); // Nitko ne može izvući sebe
+
+                const allowed = ids.filter(id => !forbidden.has(id));
+                if (allowed.length === 0) {
+                    const giverName = getParticipantById(giverId).name;
+                    errorText.innerHTML = `<strong>Nemoguće izvlačenje:</strong> Osoba <strong>${escapeHtml(giverName)}</strong> ima previše izuzetaka i nema kome kupiti poklon!`;
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+                // Nasumično miješanje kandidata za potpunu slučajnost
+                allowedReceivers[giverId] = shuffleArray(allowed);
+            }
+
+            // Sortiramo sudionike po najmanjem broju opcija (MRV heuristika za brži backtracking)
+            const orderedGivers = [...ids].sort((a, b) => allowedReceivers[a].length - allowedReceivers[b].length);
+
+            const assignment = {};
+            const usedReceivers = new Set();
+
+            // Backtracking pretraga za valjanu bijekciju (svatko daje 1 i prima 1)
+            function backtrack(index) {
+                if (index === n) {
+                    return true;
+                }
+                const giverId = orderedGivers[index];
+                for (const receiverId of allowedReceivers[giverId]) {
+                    if (!usedReceivers.has(receiverId)) {
+                        assignment[giverId] = receiverId;
+                        usedReceivers.add(receiverId);
+
+                        if (backtrack(index + 1)) {
+                            return true;
+                        }
+
+                        // Poništi korak
+                        delete assignment[giverId];
+                        usedReceivers.delete(receiverId);
+                    }
+                }
+                return false;
+            }
+
+            const success = backtrack(0);
+
+            if (!success) {
+                errorText.innerHTML = '<strong>Izvlačenje nije uspjelo!</strong> Zbog kombinacije izuzetaka nije moguće napraviti zatvoreni krug darivanja bez da netko ostane bez para. Uklonite neko ograničenje i pokušajte ponovno.';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            // Spremi rezultate
+            state.assignments = assignment;
+            state.viewedBy = [];
+            allSpoilersRevealed = false;
+            saveState();
+
+            // Konfeti proslava!
+            triggerConfetti();
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // ==========================================
+        // PRIKAZ REZULTATA (OPCIJA A i OPCIJA B)
+        // ==========================================
+        function backToSetup() {
+            state.assignments = null;
+            state.viewedBy = [];
+            saveState();
+            renderAll();
+        }
+
+        function switchResultMode(mode) {
+            state.resultMode = mode;
+            saveState();
+            renderResults();
+        }
+
+        // --- OPCIJA A: Jedan po jedan ---
+        function openRevealModal(giverId) {
+            activeModalGiverId = giverId;
+            const giver = getParticipantById(giverId);
+            if (!giver) return;
+
+            document.getElementById('modal-giver-name').textContent = giver.name;
+            document.getElementById('modal-step-confirm').classList.remove('hidden');
+            document.getElementById('modal-step-result').classList.add('hidden');
+
+            const modal = document.getElementById('reveal-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeRevealModal() {
+            const modal = document.getElementById('reveal-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeModalGiverId = null;
+        }
+
+        function confirmAndRevealGift() {
+            if (!activeModalGiverId || !state.assignments) return;
+            const receiverId = state.assignments[activeModalGiverId];
+            const receiver = getParticipantById(receiverId);
+
+            document.getElementById('modal-receiver-name').textContent = receiver.name;
+
+            const wishBox = document.getElementById('modal-receiver-wish-box');
+            const wishText = document.getElementById('modal-receiver-wish');
+            if (receiver.wish) {
+                wishText.textContent = `"${receiver.wish}"`;
+                wishBox.classList.remove('hidden');
+            } else {
+                wishBox.classList.add('hidden');
+            }
+
+            const noteBox = document.getElementById('modal-event-note-box');
+            const noteText = document.getElementById('modal-event-note');
+            if (state.eventNote) {
+                noteText.textContent = state.eventNote;
+                noteBox.classList.remove('hidden');
+            } else {
+                noteBox.classList.add('hidden');
+            }
+
+            document.getElementById('modal-step-confirm').classList.add('hidden');
+            document.getElementById('modal-step-result').classList.remove('hidden');
+        }
+
+        function markAsViewedAndClose() {
+            if (activeModalGiverId && !state.viewedBy.includes(activeModalGiverId)) {
+                state.viewedBy.push(activeModalGiverId);
+                saveState();
+            }
+            closeRevealModal();
+            renderResults();
+        }
+
+        // --- OPCIJA B: Organizator / Poruke ---
+        function toggleSingleSpoiler(giverId) {
+            const el = document.getElementById(`spoiler-target-${giverId}`);
+            const btn = document.getElementById(`spoiler-btn-${giverId}`);
+            if (!el) return;
+
+            const isHidden = el.dataset.revealed !== 'true';
+            if (isHidden) {
+                el.dataset.revealed = 'true';
+                el.classList.remove('blur-sm', 'select-none', 'opacity-50');
+                btn.innerHTML = '<i class="fa-solid fa-eye-slash"></i>';
+            } else {
+                el.dataset.revealed = 'false';
+                el.classList.add('blur-sm', 'select-none', 'opacity-50');
+                btn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+            }
+        }
+
+        function toggleAllSpoilers() {
+            allSpoilersRevealed = !allSpoilersRevealed;
+            const toggleBtn = document.getElementById('toggle-all-spoilers-btn');
+            toggleBtn.innerHTML = allSpoilersRevealed
+                ? '<i class="fa-solid fa-eye-slash"></i> Sakrij sve parove'
+                : '<i class="fa-solid fa-eye"></i> Otkrij sve parove';
+
+            state.participants.forEach(p => {
+                const el = document.getElementById(`spoiler-target-${p.id}`);
+                const btn = document.getElementById(`spoiler-btn-${p.id}`);
+                if (!el) return;
+
+                if (allSpoilersRevealed) {
+                    el.dataset.revealed = 'true';
+                    el.classList.remove('blur-sm', 'select-none', 'opacity-50');
+                    if (btn) btn.innerHTML = '<i class="fa-solid fa-eye-slash"></i>';
+                } else {
+                    el.dataset.revealed = 'false';
+                    el.classList.add('blur-sm', 'select-none', 'opacity-50');
+                    if (btn) btn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+                }
+            });
+        }
+
+        function copyInviteMessage(giverId) {
+            const giver = getParticipantById(giverId);
+            const receiverId = state.assignments[giverId];
+            const receiver = getParticipantById(receiverId);
+
+            let msg = `🎄 Ho-ho-ho, ${giver.name}! 🎅\n`;
+            msg += `Izvučeni su parovi za Tajnog Djeda Mraza!\n\n`;
+            msg += `🎁 Tvoj zadatak je kupiti poklon za: *${receiver.name}*\n`;
+            if (receiver.wish) {
+                msg += `✨ Želja / napomena: "${receiver.wish}"\n`;
+            }
+            if (state.eventNote) {
+                msg += `📌 Napomena organizatora: ${state.eventNote}\n`;
+            }
+            msg += `\nPssst! Ovo je tajna – nikome ne otkrivaj koga si izvukao/la! 🤫`;
+
+            copyToClipboard(msg, `Poruka za ${giver.name} je kopirana! Zalijepi je u chat.`);
+        }
+
+        function copyAllResultsText() {
+            let text = `🎄 TAJNI DJED MRAZ - POPIS PAROVA 🎅\n`;
+            if (state.eventNote) text += `Napomena: ${state.eventNote}\n`;
+            text += `-----------------------------------\n`;
+
+            state.participants.forEach(giver => {
+                const receiver = getParticipantById(state.assignments[giver.id]);
+                text += `${giver.name} ➡️ ${receiver.name}`;
+                if (receiver.wish) text += ` (Želja: ${receiver.wish})`;
+                text += `\n`;
+            });
+
+            copyToClipboard(text, 'Cijeli popis parova je kopiran u međuspremnik!');
+        }
+
+        function copyToClipboard(text, successMsg) {
+            // Koristimo provjereni textarea + execCommand pristup za maksimalnu kompatibilnost
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (err) {
+                showToast('Kopiranje nije uspjelo. Pokušajte ručno.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // ==========================================
+        // RENDERIRANJE SUČELJA
+        // ==========================================
+        function renderAll() {
+            const setupSection = document.getElementById('setup-section');
+            const resultsSection = document.getElementById('results-section');
+            const noteInput = document.getElementById('event-note');
+
+            if (noteInput) noteInput.value = state.eventNote || '';
+
+            if (state.assignments) {
+                setupSection.classList.add('hidden');
+                resultsSection.classList.remove('hidden');
+                renderResults();
+            } else {
+                setupSection.classList.remove('hidden');
+                resultsSection.classList.add('hidden');
+                renderParticipants();
+                renderExclusions();
+            }
+        }
+
+        function renderParticipants() {
+            const listEl = document.getElementById('participants-list');
+            const emptyEl = document.getElementById('participants-empty');
+            const clearBtn = document.getElementById('clear-all-btn');
+            const exclSection = document.getElementById('exclusions-section');
+
+            listEl.innerHTML = '';
+
+            if (state.participants.length === 0) {
+                emptyEl.classList.remove('hidden');
+                clearBtn.classList.add('hidden');
+                exclSection.classList.add('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            clearBtn.classList.remove('hidden');
+
+            // Prikaži odjeljak izuzetaka tek kad ima barem 3 sudionika
+            if (state.participants.length >= 3) {
+                exclSection.classList.remove('hidden');
+            } else {
+                exclSection.classList.add('hidden');
+            }
+
+            state.participants.forEach((p, index) => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between gap-3 p-3.5 rounded-xl bg-santa-darkPine/60 border border-santa-gold/25 hover:border-santa-gold/50 transition';
+                li.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-7 h-7 rounded-full bg-santa-red text-santa-lightGold text-xs font-bold flex items-center justify-center shrink-0 border border-santa-gold/40">
+                            ${index + 1}
+                        </span>
+                        <div class="truncate">
+                            <div class="font-semibold text-sm text-white truncate">${escapeHtml(p.name)}</div>
+                            ${p.wish ? `<div class="text-xs text-santa-lightGold/80 truncate"><i class="fa-solid fa-gift mr-1 text-[10px]"></i>${escapeHtml(p.wish)}</div>` : '<div class="text-xs text-gray-400 italic">Bez posebne želje</div>'}
+                        </div>
+                    </div>
+                    <button onclick="removeParticipant('${p.id}')" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-red-600/80 text-gray-300 hover:text-white flex items-center justify-center shrink-0 transition" title="Ukloni sudionika">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                `;
+                listEl.appendChild(li);
+            });
+        }
+
+        function renderExclusions() {
+            const giverSelect = document.getElementById('excl-giver');
+            const receiverSelect = document.getElementById('excl-receiver');
+            const listEl = document.getElementById('exclusions-list');
+
+            if (!giverSelect || !receiverSelect) return;
+
+            const currentGiver = giverSelect.value;
+            const currentReceiver = receiverSelect.value;
+
+            giverSelect.innerHTML = '';
+            receiverSelect.innerHTML = '';
+
+            state.participants.forEach((p, idx) => {
+                const opt1 = new Option(p.name, p.id);
+                const opt2 = new Option(p.name, p.id);
+                giverSelect.add(opt1);
+                receiverSelect.add(opt2);
+            });
+
+            if (state.participants.some(p => p.id === currentGiver)) {
+                giverSelect.value = currentGiver;
+            }
+            if (state.participants.some(p => p.id === currentReceiver)) {
+                receiverSelect.value = currentReceiver;
+            } else if (state.participants.length > 1) {
+                receiverSelect.selectedIndex = 1;
+            }
+
+            listEl.innerHTML = '';
+            if (state.exclusions.length === 0) {
+                listEl.innerHTML = '<span class="text-xs text-gray-400 italic">Trenutno nema definiranih ograničenja.</span>';
+                return;
+            }
+
+            state.exclusions.forEach((excl, idx) => {
+                const giver = getParticipantById(excl.giverId);
+                const receiver = getParticipantById(excl.receiverId);
+                if (!giver || !receiver) return;
+
+                const badge = document.createElement('div');
+                badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-red-950/70 border border-red-400/30 text-xs text-red-100';
+                badge.innerHTML = `
+                    <span><strong>${escapeHtml(giver.name)}</strong> <i class="fa-solid fa-ban text-red-400 mx-1"></i> <strong>${escapeHtml(receiver.name)}</strong></span>
+                    <button onclick="removeExclusion(${idx})" class="hover:text-white text-red-300 ml-1" title="Ukloni izuzetak">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </button>
+                `;
+                listEl.appendChild(badge);
+            });
+        }
+
+        function renderResults() {
+            const tabBtnA = document.getElementById('tab-btn-a');
+            const tabBtnB = document.getElementById('tab-btn-b');
+            const modeAContainer = document.getElementById('mode-a-container');
+            const modeBContainer = document.getElementById('mode-b-container');
+
+            if (state.resultMode === 'A') {
+                tabBtnA.className = 'p-4 rounded-xl border-2 text-left transition flex items-start gap-3 bg-santa-gold/20 border-santa-gold text-white';
+                tabBtnB.className = 'p-4 rounded-xl border-2 text-left transition flex items-start gap-3 bg-white/5 border-white/10 text-gray-300 hover:bg-white/10';
+                modeAContainer.classList.remove('hidden');
+                modeBContainer.classList.add('hidden');
+                renderModeA();
+            } else {
+                tabBtnB.className = 'p-4 rounded-xl border-2 text-left transition flex items-start gap-3 bg-santa-gold/20 border-santa-gold text-white';
+                tabBtnA.className = 'p-4 rounded-xl border-2 text-left transition flex items-start gap-3 bg-white/5 border-white/10 text-gray-300 hover:bg-white/10';
+                modeBContainer.classList.remove('hidden');
+                modeAContainer.classList.add('hidden');
+                renderModeB();
+            }
+        }
+
+        function renderModeA() {
+            const grid = document.getElementById('pass-device-grid');
+            grid.innerHTML = '';
+
+            state.participants.forEach(p => {
+                const isViewed = state.viewedBy.includes(p.id);
+                const btn = document.createElement('button');
+                btn.onclick = () => openRevealModal(p.id);
+                btn.className = isViewed
+                    ? 'p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-left transition hover:bg-emerald-900/50 flex items-center justify-between group'
+                    : 'p-4 rounded-2xl bg-gradient-to-br from-santa-red/80 to-santa-darkRed border-2 border-santa-gold/60 hover:border-santa-gold text-left shadow-lg transition transform hover:-translate-y-0.5 flex items-center justify-between group';
+
+                btn.innerHTML = `
+                    <div class="min-w-0 pr-2">
+                        <div class="font-bold text-base text-white truncate">${escapeHtml(p.name)}</div>
+                        <div class="text-xs mt-1 ${isViewed ? 'text-emerald-300' : 'text-santa-lightGold'}">
+                            ${isViewed ? '<i class="fa-solid fa-check mr-1"></i> Pogledano' : '<i class="fa-solid fa-gift mr-1"></i> Dodirni za otkrivanje'}
+                        </div>
+                    </div>
+                    <div class="w-9 h-9 rounded-full ${isViewed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-santa-gold text-santa-darkPine'} flex items-center justify-center shrink-0 group-hover:scale-110 transition">
+                        <i class="fa-solid ${isViewed ? 'fa-check' : 'fa-chevron-right'}"></i>
+                    </div>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function renderModeB() {
+            const list = document.getElementById('organizer-list');
+            list.innerHTML = '';
+
+            state.participants.forEach(giver => {
+                const receiverId = state.assignments[giver.id];
+                const receiver = getParticipantById(receiverId);
+
+                const row = document.createElement('div');
+                row.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-santa-darkPine/70 border border-santa-gold/25';
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <span class="font-bold text-white text-sm sm:text-base">${escapeHtml(giver.name)}</span>
+                        <span class="text-xs text-gray-400"><i class="fa-solid fa-arrow-right text-santa-gold mx-1"></i> kupuje za:</span>
+                        <div class="inline-flex items-center gap-2 bg-black/30 px-3 py-1 rounded-lg border border-white/10">
+                            <span id="spoiler-target-${giver.id}" data-revealed="${allSpoilersRevealed}" class="font-bold text-santa-lightGold text-sm transition duration-200 ${allSpoilersRevealed ? '' : 'blur-sm select-none opacity-50'}">
+                                ${escapeHtml(receiver.name)}
+                            </span>
+                            <button id="spoiler-btn-${giver.id}" onclick="toggleSingleSpoiler('${giver.id}')" class="text-gray-400 hover:text-white text-xs ml-1" title="Prikaži/sakrij ime">
+                                <i class="fa-solid ${allSpoilersRevealed ? 'fa-eye-slash' : 'fa-eye'}"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button onclick="copyInviteMessage('${giver.id}')" class="px-4 py-2.5 rounded-xl bg-santa-pine hover:bg-emerald-800 text-santa-lightGold border border-santa-gold/40 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 shrink-0">
+                        <i class="fa-brands fa-whatsapp text-emerald-400 text-base"></i>
+                        Kopiraj poruku za ${escapeHtml(giver.name.split(' ')[0])}
+                    </button>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        // ==========================================
+        // RESETIRANJE I PREUZIMANJE DATOTEKE
+        // ==========================================
+        function confirmFullReset() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeFullReset() {
+            localStorage.removeItem(STORAGE_KEY);
+            state = {
+                participants: [],
+                exclusions: [],
+                eventNote: '',
+                assignments: null,
+                viewedBy: [],
+                resultMode: 'A'
+            };
+            closeResetModal();
+            renderAll();
+            showToast('Igra je u potpunosti resetirana!', 'info');
+        }
+
+        function downloadStandaloneHTML() {
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'tajni-djed-mraz.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Datoteka "tajni-djed-mraz.html" je preuzeta!', 'success');
+        }
+
+        // ==========================================
+        // POMOĆNE FUNKCIJE I EFEKTI (SNIJEG, TOAST)
+        // ==========================================
+        function getParticipantById(id) {
+            return state.participants.find(p => p.id === id);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let colors = 'bg-santa-darkPine border-santa-gold text-white';
+            let icon = 'fa-circle-info text-santa-gold';
+
+            if (type === 'success') {
+                colors = 'bg-emerald-950 border-emerald-400 text-emerald-100';
+                icon = 'fa-circle-check text-emerald-400';
+            } else if (type === 'error') {
+                colors = 'bg-red-950 border-red-400 text-red-100';
+                icon = 'fa-circle-exclamation text-red-400';
+            }
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl text-sm transition-all duration-300 transform translate-y-2 opacity-0 ${colors}`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 90,
+                    spread: 75,
+                    origin: { y: 0.6 },
+                    colors: ['#9B1B30', '#D4AF37', '#FAF8F5', '#2E7D32']
+                });
+            }
+        }
+
+        // Suptilne snježne pahuljice u pozadini
+        function initSnowfall() {
+            const canvas = document.getElementById('snow-canvas');
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            const flakeCount = Math.min(65, Math.floor(width / 20));
+            const flakes = Array.from({ length: flakeCount }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 2.5 + 1,
+                speedY: Math.random() * 0.8 + 0.3,
+                speedX: Math.random() * 0.4 - 0.2,
+                opacity: Math.random() * 0.5 + 0.2
+            }));
+
+            function drawSnow() {
+                ctx.clearRect(0, 0, width, height);
+                flakes.forEach(f => {
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+                    ctx.fill();
+
+                    f.y += f.speedY;
+                    f.x += f.speedX;
+
+                    if (f.y > height) {
+                        f.y = -5;
+                        f.x = Math.random() * width;
+                    }
+                    if (f.x > width) f.x = 0;
+                    if (f.x < 0) f.x = width;
+                });
+                requestAnimationFrame(drawSnow);
+            }
+
+            drawSnow();
+        }
+    </script>
+</body>
+</html>
