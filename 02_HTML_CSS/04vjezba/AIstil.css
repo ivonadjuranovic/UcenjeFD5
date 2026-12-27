@@ -1,0 +1,84 @@
+ body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background-color: #f4f7f5;
+      color: #1f2d27;
+    }
+
+    .bozic-mreza {
+      display: grid;
+      grid-template-columns: 2fr 1fr; /* Glavni dio i bočna traka */
+      grid-template-areas:
+        "zaglavlje zaglavlje"
+        "glavno    bocno"
+        "podnozje  podnozje";
+      gap: 16px;
+      max-width: 900px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    .bozic-zaglavlje {
+      grid-area: zaglavlje;
+      background-color: #b91c1c;
+      color: #ffffff;
+      padding: 24px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .bozic-glavno {
+      grid-area: glavno;
+      background-color: #ffffff;
+      padding: 20px;
+      border-radius: 10px;
+      border: 1px solid #d8e2dc;
+    }
+
+    .bozic-bocno {
+      grid-area: bocno;
+      background-color: #14532d;
+      color: #ffffff;
+      padding: 20px;
+      border-radius: 10px;
+    }
+
+    .bozic-podnozje {
+      grid-area: podnozje;
+      background-color: #293241;
+      color: #ffffff;
+      padding: 14px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .bozic-kartice {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr); /* 3 jednaka stupca unutar glavnog dijela */
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .bozic-kartica {
+      background-color: #fef3c7;
+      color: #78350f;
+      padding: 14px;
+      border-radius: 8px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    @media (max-width: 700px) {
+      .bozic-mreza {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "zaglavlje"
+          "glavno"
+          "bocno"
+          "podnozje";
+      }
+
+      .bozic-kartice {
+        grid-template-columns: 1fr;
+      }
+    }
