@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!--
+    
+    najstariji način: float
+    
+    -->
+
+    <h1>
+        Ručni float
+    </h1>
+
+    <div class="desno">
+        Ovaj tekst je lijevo
+    </div>
+
+    <div>
+        Ovaj tekst je desno od lijevog teksta
+    </div>
+
+    <div class="clear"></div>
+    <div>
+        Ovaj tekst je ispod gornja dva teksta
+    </div>
+
+    <hr>
+
+    <!--
+    jednodimenzionalno pozicioniranje
+    -->
+
+    <h1>
+        Ručni flex
+    </h1>
+
+    <ul id="izbornik">
+        <li>
+            <a href="">
+                Početna
+            </a>
+        </li>
+        <li>
+            <a href="">
+                O nama
+            </a>
+        </li>
+        <li>
+            <a href="">
+                Kontakt
+            </a>
+        </li>
+    </ul>
+
+    <hr>
+
+    <!-- AI PRIMJER ZA FLOAT -->
+
+    <h1>
+        AI float
+    </h1>
+
+    <div class="kontejner">
+        <div class="kutija">Float: left</div>
+        <p>
+            Ovo je prvi odlomak teksta. Budući da plava kutija ima postavljeno svojstvo
+            <code>float: left</code>, ovaj tekst se automatski slaže s njene desne strane.
+            Kada tekst postane duži od visine kutije, nastavit će se širiti punom širinom
+            ispod nje.
+        </p>
+        <p class="ispod">
+            Ovaj odlomak ima <code>clear: both</code>, pa ne ide pored kutije,
+            nego se uvijek spušta u novi red ispod nje.
+        </p>
+    </div>
+
+    <hr>
+
+    <!-- AI primjer za flex -->
+
+    <h1>
+        AI flex
+    </h1>
+
+    <div class="fx-traka">
+        <div class="fx-kartica">Kartica 1</div>
+        <div class="fx-kartica">Kartica 2</div>
+        <div class="fx-kartica">Kartica 3</div>
+    </div>
+</body>
+
+</html>
